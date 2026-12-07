@@ -24,7 +24,8 @@ Models, windows and thresholds are selected on **val**; test is scored once, at 
 | Pose pilot (200 windows) | `hz-pose-pilot.ipynb` | `results/p1.1-pilot/` |
 | Pose extraction, train + val (CPU, resumable) | `hz-p1-driver.ipynb` with `SEQUENCE = "extract"`, or `python -m behavior.actions.pose_extract MANIFEST --fetch` | `poses/rtmpose-m-v1/` (27,439 windows) |
 | Window study 8/16/32 (val, GPU) | driver `SEQUENCE = "compare"` → `hz-window-study.ipynb` | `runs/window-study*/` |
-| Temporal-thinning study, seeds 0–2 (val, GPU) | driver `SEQUENCE = "thinning"` → `hz-thinning-study.ipynb` | `runs/window-study-r2/rtmpose-m-v1/` (`study_v2.json`, `thinning_*`) |
+| Thinning pre-flight checks (val, no training) | driver `SEQUENCE = "thinning-checks"` → `hz-thinning-checks.ipynb` | `runs/window-study-r2/rtmpose-m-v1/thinning_checks.json` |
+| Temporal-thinning study, seeds 0–2 (val, GPU; after the checks) | driver `SEQUENCE = "thinning"` → `hz-thinning-study.ipynb` | `runs/window-study-r2/rtmpose-m-v1/` (`study_v2.json`, `thinning_*`) |
 | ST-GCN run | `hz-stgcn-train.ipynb`, or `python -m behavior.actions.train --config configs/actions/stgcn_pose.yaml --pose-dir … --out-dir … --seed S` | `best.pt`, `metrics.json`, `val_probs.npz` |
 | Fusion with P2 | `python -m behavior.actions.fusion --a P1_RUN --b P2_RUN --out DIR` | fused val scores, weight |
 
