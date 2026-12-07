@@ -68,7 +68,7 @@ os.environ["WANDB_API_KEY"] = userdata.get("WANDB_API_KEY")
 
 # 2. Get the code at a known branch
 BRANCH = "ahmad/rfdetr-pseudolabel"
-!git clone -q -b $BRANCH https://$GH_TOKEN@github.com/Ahmad-Zeid/Privacy-Preserving-Intelligent-Video-Analytics.git repo
+!git clone -q -b $BRANCH https://$GH_TOKEN@github.com/HananZ29/faceblind-va-team2.git repo
 %cd repo
 !pip install -q -e ".[perception,tracking]"     # keeps Colab's own torch
 

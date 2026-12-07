@@ -18,7 +18,7 @@ dataset:
   ann_commit: 421841a75577b697c314e952e585aecbb1b99e17
   video_dir: meva # <clip>.r13.avi
   # Golden clips (decision 0008, proposed) live on Nour's branch, not on this one
-  golden_ref: origin/nour/golden-test-set:data/splits/golden_clips.txt
+  golden_ref: HEAD:data/splits/golden_clips.txt
   source_fps: 30 # MEVA ground cameras
   sample_step: 3 # P2's manifest keeps every 3rd frame -> 10 fps
 

@@ -1,5 +1,9 @@
 # AGENTS.md — shared project context and rules
 
+> **Team 2 repository.** This is Team 2's copy of the joint Airbus repository: same layout, rules and
+> contracts; Team 1's `perception/` and `serving/` live only in the joint repository. Branch transfer:
+> [docs/branch-transfer.md](docs/branch-transfer.md).
+
 Read this whole file before you change anything. It is short on purpose: details live in the files it
 links to. Claude Code loads it through `CLAUDE.md`; Codex, Cursor and others read it directly.
 
