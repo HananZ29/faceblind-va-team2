@@ -1,0 +1,19 @@
+# What Team 2's models expect from the perception system that writes tracks.jsonl
+# (format: contracts/README.md). Any provider that meets these settings can be plugged in.
+# Our own MEVA pose extraction (behavior/actions/pose_extract.py) uses the same values, so training
+# windows and deployment tracks share one time scale and one keypoint model.
+
+sample_fps: 10 # frames per second of video kept in tracks.jsonl
+
+pose:
+  format: coco17 # 17 body keypoints [x, y, score] per person, COCO order
+  model: https://download.openmmlab.com/mmpose/v1/projects/rtmposev1/onnx_sdk/rtmpose-m_simcc-body7_pt-body7_420e-256x192-e48f03d0_20230504.zip # RTMPose-m (Apache 2.0)
+  input_size: [192, 256] # model input, width x height
+  keypoint_threshold: 0.3 # joints below this score count as missing
+
+# Display-only head blur for the data-exploration notebook (frames never leave the notebook):
+# the top fraction of every annotated person box is pixelated, then Gaussian-blurred.
+display_blur:
+  top_fraction: 0.3
+  pixelate_blocks: 4
+  gaussian_sigma: 6

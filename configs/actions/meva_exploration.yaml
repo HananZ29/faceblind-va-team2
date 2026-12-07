@@ -17,7 +17,7 @@ dataset:
   # 2026-12-06: make_split.read_activities on its 1,217 split clips rebuilds all 32,903 v1 rows exactly.
   ann_commit: 421841a75577b697c314e952e585aecbb1b99e17
   video_dir: meva # <clip>.r13.avi
-  # Golden clips (decision 0008, proposed) live on Nour's branch, not on this one
+  # Held-out golden clips: only used to check that no split overlaps them
   golden_ref: HEAD:data/splits/golden_clips.txt
   source_fps: 30 # MEVA ground cameras
   sample_step: 3 # P2's manifest keeps every 3rd frame -> 10 fps
@@ -42,7 +42,7 @@ examples:
   crop_pad: 0.3 # crop around the actor box; only the crop is ever shown
 
 privacy:
-  # Head blur from configs/perception.yaml `privacy` (Team 1's settings), applied in the notebook
+  # Head blur from configs/input_contract.yaml `display_blur`, applied in the notebook
   # to every annotated person in the crop. Images are never saved or uploaded unless this is set to
   # true AFTER a person has looked at every strip and confirmed no face is recognisable.
   export_images: false

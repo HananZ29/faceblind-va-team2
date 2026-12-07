@@ -103,9 +103,9 @@ def test_pose_and_pose_object_configs_differ_only_in_object_nodes():
         cfg.pop("run_name")
         cfg["data"] = {k: v for k, v in cfg["data"].items() if k != "object_nodes"}
     assert a == b  # same classes, windows, model and training settings
-    perception = yaml.safe_load((ROOT / "configs/perception.yaml").read_text())
-    assert POSE["data"]["fps"] == perception["sample_fps"]  # one time scale with Team 1
-    assert POSE["data"]["min_keypoint_conf"] == perception["privacy"]["keypoint_threshold"]
+    contract = yaml.safe_load((ROOT / "configs/input_contract.yaml").read_text())
+    assert POSE["data"]["fps"] == contract["sample_fps"]  # one time scale with input tracks
+    assert POSE["data"]["min_keypoint_conf"] == contract["pose"]["keypoint_threshold"]
 
 
 def test_graphs():

@@ -7,8 +7,8 @@ and training (Work Plan p. 5). Reviewer: P3 (@Tia-Charaf) reviews action work (W
 
 ## What we try
 1. **Pose (A1–A2).** RTMPose-m body7 through rtmlib, the same model, input size and keypoint
-   threshold as Team 1 (`configs/perception.yaml` `privacy`), so training poses match what the
-   pipeline produces. It runs on the actor's MEVA ground-truth box in each manifest frame (P2's
+   threshold as the input contract (`configs/input_contract.yaml` `pose`), so training poses match
+   what the perception provider produces. It runs on the actor's MEVA ground-truth box in each manifest frame (P2's
    `meva_windows_v1.jsonl`, 10 fps). Only keypoints and boxes are saved (`.npz`), never pixels.
    Code: `behavior/actions/pose_extract.py`.
 2. **Model (A3).** ST-GCN on 17 COCO joints (`configs/actions/stgcn_pose.yaml`), trained from
@@ -58,7 +58,7 @@ Data evidence: `p1.0-meva-action-data.md` §5–6 (train/val only).
 - [lit] [G20]: shortcuts are decision rules that do well on the standard (i.i.d.) test but fail to
   transfer to other conditions; the authors recommend o.o.d. tests to detect them.
 - Applies because MEVA boxes (hence poses) exist only inside the activity, so a window's posed
-  count encodes duration and class; Team 1's continuous tracks fill every window, so the cue is
+  count encodes duration and class; continuous deployment tracks fill every window, so the cue is
   absent at deployment, which is the transfer condition [G20] describes.
 - Evidence: count-only val macro-F1 0.249 / 0.184 / 0.139 at 32 / 16 / 8 points (chance 0.125).
 - Limits: [G20] is a perspective; it gives no method to choose a window. A cue that *exists* need
@@ -123,8 +123,8 @@ Data evidence: `p1.0-meva-action-data.md` §5–6 (train/val only).
   ST-GCN scores a centred window (length pending D-W3). Fusion matches by `sample_id`; `fusion.py`
   also refuses when both files carry `window_ends` that differ. To settle with P2 once their
   `val_probs.npz` exists: same window, or per-instance fusion with different inputs (stated in the report).
-- **Golden overlap:** all 101 golden clips are in P2's test split (95 % of test rows). Mariam and
-  Nour have to decide before any test number is produced.
+- **Golden overlap:** all 101 golden clips are in P2's test split (95 % of test rows). P2 and the
+  golden-set owners have to decide before any test number is produced.
 - P2's MViTv2-S and Qwen3-VL probabilities on the same IDs, for fusion and the comparison table.
 - Split v1 is frozen (P2, `a0efef8`): 8 classes, v0 rows unchanged plus enter/exit; golden clips still in test.
 

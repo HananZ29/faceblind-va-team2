@@ -3,7 +3,7 @@
 - **Status:** Proposed | Accepted | Superseded by NNNN
 - **Date:** YYYY-MM-DD
 - **Deciders:** @handles
-- **Affects:** team-1 | team-2 | joint
+- **Affects:** P1 | P2 | P3 | whole repository
 
 ## Context
 What forced the decision. Facts, constraints, numbers.

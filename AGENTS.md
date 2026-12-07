@@ -1,121 +1,104 @@
-# AGENTS.md — shared project context and rules
+# AGENTS.md — project context and rules
 
-> **Team 2 repository.** This is Team 2's copy of the joint Airbus repository: same layout, rules and
-> contracts; Team 1's `perception/` and `serving/` live only in the joint repository. Branch transfer:
-> [docs/branch-transfer.md](docs/branch-transfer.md).
-
-Read this whole file before you change anything. It is short on purpose: details live in the files it
-links to. Claude Code loads it through `CLAUDE.md`; Codex, Cursor and others read it directly.
+Read this whole file before you change anything. It is short on purpose: details live in the files
+it links to.
 
 ## 1. The project in five lines
 
-- Face-blind video analytics proof of concept for **Airbus**, AUB Advanced ML, Fall 2026.
-- Input: a recorded video clip. Output: heads-blurred annotated video, an **ownership timeline**
-  (who owns which object, and its state), and an **event list** (unattended/abandoned object, handoff,
-  taken by non-owner, object left in zone, restricted-zone entry, loitering).
-- **No facial recognition, ever.** Heads are blurred before any downstream model sees a frame.
-- Course deadline **Wed Dec 16, 2026**; Airbus demo late December on footage the system has never seen.
-- Full scope: [docs/project-scope.md](docs/project-scope.md). Why the teams are split this way:
-  [docs/team-split-plan.md](docs/team-split-plan.md).
+- A **face-blind behavioral analytics framework**: from tracks of people and objects, it recognises
+  person actions, links each object to its owner, and flags events (unattended/abandoned object,
+  handoff, taken by non-owner, object left in zone, restricted-zone entry, loitering).
+- Input: `tracks.jsonl` from any perception system (boxes, 17 body keypoints, track IDs; heads
+  blurred upstream). Output: an **ownership timeline** and an **event list**.
+- **No facial recognition, ever.** The models see only boxes, keypoints, or head-blurred crops.
+- Team 2 project for AUB CMPS 364 (Advanced Machine Learning, Fall 2026), an industry project with
+  Airbus. Deadline **Wed Dec 16, 2026**.
+- The perception system is an external input provider; the format it must write is in
+  [contracts/README.md](contracts/README.md).
 
-## 2. Two teams, one pipeline
+## 2. Team and roles
 
-| | Team 1 — Video AI & System Integration | Team 2 — Behavioral AI & Pattern Recognition |
+| Member | Role | Main code |
 |---|---|---|
-| Members (GitHub) | `@Ahmad-Zeid` `@wardhashish` `@nour-sakr` `@rozanwehbe` | `@HananZ29` `@Tia-Charaf` `@mms161` |
-| Owns | `perception/` `serving/` `evaluation/team1/` | `behavior/` `evaluation/team2/` |
-| Produces | `tracks.jsonl` | `ownership.jsonl`, `events.jsonl` |
-| Deep learning | RF-DETR distilled from SAM 3 + active learning; face-free re-ID (OSNet / DINOv2) in the tracker | Appearance-free action recognition (keypoint / MViTv2-S / Qwen3-VL / fusion); learned owner linking (rules / GRU / pair transformer) |
-
-Joint (both teams review): `contracts/`, `configs/`, `evaluation/common/`, `evaluation/e2e/`, root files.
+| `@HananZ29` | P1: keypoint action model (RTMPose + ST-GCN), MEVA data audit, late fusion, event engine | `behavior/actions/`, `behavior/events/`, `behavior/run.py` |
+| `@mms161` | P2: MEVA split, manifest and download, RGB action model (MViTv2-S), VLM baseline | `data/`, `behavior/actions/clip_loader.py` |
+| `@Tia-Charaf` | P3: ownership (pair features, rules, synthetic scenes), scoring | `behavior/ownership/`, `evaluation/` |
 
 ```
-video ─► perception/ (detect → pose → blur heads → track + re-ID) ─► tracks.jsonl
-      ─► behavior/   (ownership, actions, event engine + configs/indicators.yaml) ─► ownership.jsonl, events.jsonl
-      ─► serving/    (API on AWS, dashboard, end-to-end runner)
+tracks.jsonl ─┬─► behavior/ownership/  ─► ownership.jsonl
+(input)       ├─► behavior/actions/    ─► action probabilities
+              └─► behavior/events/     ─► events.jsonl   (thresholds: configs/indicators.yaml, zones: configs/zones/)
+evaluation/team2/: event P/R/F1 (±2 s), owner and state accuracy, time to correct owner
 ```
-
-Each team's folder has its own `AGENTS.md` with team-specific context. Read it when you work there.
 
 ## 3. Repo map
 
-| Path | What | Owner |
-|---|---|---|
-| `contracts/` | Pydantic schemas + validator + sample fixtures for the three JSONL files | Joint |
-| `configs/` | `indicators.yaml` (all event thresholds), `zones/<camera>.yaml`, model configs | Joint |
-| `perception/` | `labeling/` `detector/` `tracking/` `privacy/` `reid/` | Team 1 |
-| `serving/` | `api/` `dashboard/` `pipeline/` (end-to-end runner) | Team 1 |
-| `behavior/` | `ownership/` `actions/` `events/` | Team 2 |
-| `evaluation/` | `common/` (matching utils), `team1/`, `team2/`, `e2e/` | per folder |
-| `notebooks/` | Thin Colab/Kaggle drivers, one folder per team | per folder |
-| `data/` | Download/selection **scripts only**. Never data | Joint |
-| `docs/decisions/` | Decision log (one file per decision) | Joint |
-| `tests/` | pytest, CPU-only, no downloads | per test |
+| Path | What |
+|---|---|
+| `contracts/` | Pydantic schemas, validator and sample fixtures for `tracks` (input), `ownership`, `events` |
+| `configs/` | `input_contract.yaml` (what the input must look like), `indicators.yaml` (all event thresholds), `zones/<camera>.yaml`, model configs |
+| `behavior/` | `actions/` `ownership/` `events/`, and `run.py` (tracks → ownership + events) |
+| `evaluation/` | `common/` (event matching), `team2/` (scoring) |
+| `notebooks/team2/` | Thin Colab drivers |
+| `data/` | Split ID lists and download/manifest **scripts only**. Never data |
+| `docs/` | Decisions, results and methods, reproducibility |
+| `tests/` | pytest, CPU-only, no downloads |
 
 ## 4. Hard rules (CI, reviewers and agents all enforce these)
 
 1. **Privacy.** No face detection *features*, face embeddings, emotion, "nervousness", demographic or
-   appearance-based indicators. Face/head *location* is allowed only to blur it. Track IDs are scoped to
-   one video and never linked across videos or days.
+   appearance-based indicators. Track IDs are scoped to one video and never linked across videos.
+   Images of people are head-blurred before display and never committed or logged.
 2. **No data in git.** No videos, frames, crops, datasets, model weights, or pipeline outputs.
-   Staged footage shows real faces of consenting classmates: it lives only in the shared
-   private Drive, never in git, issues, PRs, or W&B media.
-3. **Licenses.** Do not use or `pip install` **Ultralytics YOLO** (AGPL), **VideoMAE weights**
-   (CC BY-NC), **RF-DETR XL/2XL** (PML), or Market-1501 / MSMT17 / DukeMTMC data. Allowed: RF-DETR N–L,
-   SAM 3 / 3.1, supervision/ByteTrack, rtmlib/RTMPose, YuNet, torchreid/OSNet, DINOv2, MViTv2-S
-   (torchvision), Qwen3-VL. Anything new: check the license and note it in the PR.
-4. **Stay in your lane.** Only change files your team owns unless the task says otherwise. Never edit
-   `contracts/` unless a human explicitly asked for a contract change (process: `contracts/README.md`).
-   Read other teams' code; don't refactor it.
-5. **Contracts are the interface.** Never import from the other team's package. Team 2 reads
-   `tracks.jsonl`, not `perception.*` objects. Both sides import only `contracts`.
-6. **Configs, not constants.** Thresholds, zones, class lists, paths and hyperparameters go in YAML under
-   `configs/` (or the experiment config), not in code.
-7. **Reproducible runs.** Every training/eval run logs: git commit, config, dataset version, seed, metrics.
-   Use W&B (`wandb`, project `faceblind-va`). Results without a commit hash don't go in the report.
+3. **Licenses.** Do not use or `pip install` **Ultralytics YOLO** (AGPL) or **VideoMAE weights**
+   (CC BY-NC). Allowed: rtmlib/RTMPose, MViTv2-S (torchvision), Qwen3-VL, MEVA (CC BY 4.0).
+   Anything new: check the license and note it in the PR ([decision 0004](docs/decisions/0004-model-and-dataset-licenses.md)).
+4. **Contracts are the interface.** `behavior/` reads only `tracks.jsonl` (plus head-blurred clips
+   for the RGB model) and never imports a perception package. Never edit `contracts/` unless a
+   contract change was agreed (process: `contracts/README.md`).
+5. **Configs, not constants.** Thresholds, zones, class lists, paths and hyperparameters go in YAML
+   under `configs/`, not in code.
+6. **Reproducible runs.** Every training/eval run logs git commit, config, data version, seed and
+   metrics (W&B project `faceblind-va`). Results without a commit hash don't go in the report.
+7. **Held-out data stays held out.** Models, windows and thresholds are chosen on val; test is
+   scored once at the end. Golden clips (`data/splits/golden_clips.txt`) are never used for
+   training or tuning.
 8. **Logic in modules, not notebooks.** Notebooks only install the repo, set paths, and call functions.
 
 ## 5. How work flows
 
-- `main` should always work. Changes reach it through PRs from short-lived branches with a clear
-  name (e.g. `ahmad/head-blur`).
-- Usual flow: branch → PR → CI green → a teammate reviews (CODEOWNERS suggests who) → merge
-  (squash by default). Review and CI are expected but not enforced by GitHub.
-  Link the issue if there is one. For joint folders, get a look from each team.
+- `main` should always work. Changes reach it through PRs from short-lived branches named
+  `<name>/<topic>` (e.g. `hanan/window-study`).
+- Branch → PR → CI green → a teammate reviews (CODEOWNERS suggests who) → merge.
 - PRs stay small (aim < 400 changed lines, excluding generated files). One concern per PR.
-- Full detail, Colab workflow and experiment conventions: [CONTRIBUTING.md](CONTRIBUTING.md).
+- Details, Colab workflow and experiment conventions: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 6. Commands
 
 ```bash
-make setup                         # uv sync + pre-commit hooks (once)
-uv sync --extra perception         # or --extra behavior / --extra serving / --extra tracking
-make check                         # ruff + pytest — run before every PR (CI runs the same)
-make format                        # auto-fix lint and formatting
+make setup                                  # uv sync + pre-commit hooks (once)
+uv sync --extra behavior --extra tracking   # torch, OpenCV, rtmlib, transformers, wandb
+make check                                  # ruff + pytest — run before every PR (CI runs the same)
+make format                                 # auto-fix lint and formatting
 uv run python -m contracts.validate tracks path/to/tracks.jsonl
 ```
 
 ## 7. Decisions and status — where things live
 
-- **Decisions** → `docs/decisions/NNNN-short-title.md`, one file each, never edited after acceptance
-  (write a new one that supersedes it). The index is [docs/decisions/README.md](docs/decisions/README.md).
-  When a decision changes a rule above, update this file in the same PR.
-- **Tasks and status** → GitHub Issues + milestones, not this file.
-- **Experiment results** → W&B. Summaries for the report → `docs/results/` (create when needed).
-- **Personal notes / local paths / your preferences** → `CLAUDE.local.md` or `AGENTS.local.md`
-  (gitignored). Never put personal setup in this file.
+- **Decisions** → `docs/decisions/NNNN-short-title.md`, never edited after acceptance (write a new
+  one that supersedes it). Index: [docs/decisions/README.md](docs/decisions/README.md).
+- **Tasks and status** → GitHub Issues.
+- **Experiment results** → W&B; summaries for the report → `docs/results/`.
+- **Personal notes / local paths** → `AGENTS.local.md` (gitignored).
 
-## 8. Instructions for coding agents
+## 8. Conventions for contributors and coding tools
 
-- Before coding: read this file, the team `AGENTS.md` for the folder you're in, and any decision record
-  the task touches. If the task conflicts with a rule here, stop and ask the human.
-- Make the smallest change that does the task. Don't add dependencies, rename folders, or reformat
-  unrelated code without being asked. New dependency → add it to the right extra in `pyproject.toml`.
-- Write or update tests for anything in `contracts/`, `evaluation/`, event rules, and data transforms.
-  Tests must run on CPU in seconds with no downloads (use `contracts/fixtures/` or tiny synthetic data).
+- Before coding: read this file, `behavior/AGENTS.md` if you work there, and any decision record
+  the task touches. If the task conflicts with a rule here, stop and ask.
+- Make the smallest change that does the task. New dependency → the right extra in `pyproject.toml`.
+- Write or update tests for anything in `contracts/`, `evaluation/`, event rules and data
+  transforms. Tests run on CPU in seconds with no downloads (`contracts/fixtures/` or synthetic data).
 - Run `make check` before saying you're done. Report honestly if anything fails.
 - Never commit secrets, data, weights, or notebook outputs. Never push to `main` directly.
-- Commit messages: imperative, prefixed with scope — `perception: add YuNet head blur`,
-  `behavior: GRU ownership baseline`, `contracts: add optional track.velocity`.
-- If you learn something the whole team needs (a gotcha, a broken model version, a GPU memory number),
-  propose a one-line addition to the relevant `AGENTS.md` in your PR — don't silently keep it local.
+- Commit messages: imperative, prefixed with scope — `behavior: GRU ownership baseline`,
+  `contracts: add optional track.velocity`.

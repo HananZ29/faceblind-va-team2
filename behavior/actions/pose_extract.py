@@ -8,7 +8,7 @@ MANIFEST (JSON Lines, written by P2's MEVA clip dataset), one person-centred sam
      "video": "meva/<relative path>.avi",          # under --data-root
      "split": "train" | "val" | "test",             # P2's frozen split
      "label": "pick_up",                            # a class of configs/actions/*.yaml
-     "frames": [3120, 3123, ...],                   # frame indices at ~10 fps (Team 1's rate)
+     "frames": [3120, 3123, ...],                   # frame indices at ~10 fps (sample_fps)
      "person_boxes": [[x1, y1, x2, y2] | null, ...],  # the actor's box per frame, video pixels
      "object_candidates": [[[x1, y1, x2, y2], ...], ...],  # per frame: ALL object boxes present
      "object_source": "detector" | "gt_all_objects" | "none",
@@ -22,10 +22,10 @@ refused. `gt_all_objects` (MEVA's annotated objects) is still partly label-linke
 boxes objects mostly when they take part in an activity. Results with it are reported as
 "GT-object assisted", and only `detector` results count as deployment results.
 
-Pose runs on the raw MEVA frame with the given person box, with the same RTMPose model and input
-size as Team 1 (configs/perception.yaml `privacy`). Only keypoints and boxes are saved, never
-pixels. Timestamps come from the video's own fps, so training windows use the same time grid as
-deployment.
+Pose runs on the raw MEVA frame with the given person box, with the RTMPose model and input size
+of the input contract (configs/input_contract.yaml `pose`), the same as the tracks we consume. Only
+keypoints and boxes are saved, never pixels. Timestamps come from the video's own fps, so training
+windows use the same time grid as deployment.
 Existing .npz files are skipped (resume after a Colab disconnect).
 
 Frames are decoded one at a time and only the ones that need a pose are kept, so memory does not
@@ -59,17 +59,17 @@ MEVA_URL = "https://mevadata-public-01.s3.amazonaws.com/drops-123-r13"
 PoseFn = Callable[[np.ndarray, list[float]], np.ndarray]
 
 
-def perception_cfg(path: Path = CONFIGS / "perception.yaml") -> dict:
+def input_cfg(path: Path = CONFIGS / "input_contract.yaml") -> dict:
     return yaml.safe_load(path.read_text())
 
 
 def rtmpose_fn(device: str = "cpu") -> PoseFn:
     from rtmlib import RTMPose
 
-    cfg = perception_cfg()["privacy"]
+    cfg = input_cfg()["pose"]
     model = RTMPose(
-        cfg["pose_model"],
-        model_input_size=tuple(cfg["pose_input_size"]),
+        cfg["model"],
+        model_input_size=tuple(cfg["input_size"]),
         backend="onnxruntime",
         device=device,
     )
@@ -136,7 +136,7 @@ def _candidates(rows: list[list]) -> np.ndarray:
 
 def meva_urls(video: str) -> list[str]:
     """Public URLs to try for meva/<clip>.r13.avi. The hour folder is usually the clip's END hour
-    (Team 1's sam3_labels.clip_url), sometimes its start hour (P2's download_meva.s3_path)."""
+    (full clip URLs), sometimes its start hour (P2's download_meva.s3_path)."""
     clip = Path(video).name.removesuffix(".r13.avi")
     date, start, end = clip.split(".")[:3]
     hours = dict.fromkeys([end[:2], start[:2]])
@@ -200,9 +200,9 @@ def extract(
     report = split_report(rows)
     if report["videos_in_multiple_splits"]:
         warnings.warn(f"split shares source videos across splits: {report}", stacklevel=2)
-    perception = perception_cfg()
-    expected_fps = expected_fps or perception["sample_fps"]
-    pose_model = perception["privacy"]["pose_model"].rsplit("/", 1)[-1]
+    contract = input_cfg()
+    expected_fps = expected_fps or contract["sample_fps"]
+    pose_model = contract["pose"]["model"].rsplit("/", 1)[-1]
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

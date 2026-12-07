@@ -1,4 +1,4 @@
-# Event indicators (JOINT file; read by Team 2's event engine in behavior/events/).
+# Event indicators (read by the event engine in behavior/events/).
 #
 # Every threshold lives here so Airbus can plug in their own indicators without code changes.
 # Keys under `indicators:` are the `type` values written to events.jsonl.

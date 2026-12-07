@@ -19,9 +19,9 @@ classes:
   - stand_up # person_stands_up
 
 data:
-  fps: 10 # must equal Team 1's perception.yaml sample_fps: the model sees one time scale
+  fps: 10 # must equal input_contract.yaml sample_fps: the model sees one time scale
   frames: 32 # window = 32 grid points at 10 fps = 3.1 s; same in training and deployment. PENDING (2026-12-06): the posed-point count predicts the class at 32 (docs/results/p1.0-meva-action-data.md §5); alternatives under study, not changed yet
-  min_keypoint_conf: 0.3 # joints below this RTMPose score are zeroed (Team 1's keypoint_threshold)
+  min_keypoint_conf: 0.3 # joints below this RTMPose score are zeroed (input_contract.yaml pose.keypoint_threshold)
   min_pose_points: 0 # windows with fewer posed grid points are dropped in ALL splits; 0 = keep all (approved 2026-12-06: < 0.1 % of windows have < 4 posed points)
   height_bins_px: [50, 100, 200] # person-size ablation bins, fixed from the train height distribution before any model result (approved 2026-12-06: p5 28, p25 75, median 103 px)
   object_nodes: true # 19-node graph

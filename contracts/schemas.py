@@ -1,13 +1,13 @@
-"""Data contracts between Team 1 (perception) and Team 2 (behavior).
+"""Data contracts of the behavioral analytics framework.
 
-    Team 1 writes  tracks.jsonl
-    Team 2 reads   tracks.jsonl  -> writes ownership.jsonl, events.jsonl
-    Team 1's API and dashboard read all three.
+    A perception provider writes  tracks.jsonl          (input; see contracts/README.md)
+    behavior/ reads tracks.jsonl  -> writes ownership.jsonl, events.jsonl
+    Any API or dashboard downstream reads all three.
 
 All files are JSON Lines. Boxes are [x1, y1, x2, y2] in pixels of the original video.
 `t` is seconds from the start of the video. Track IDs are scoped to one video.
 
-STATUS: draft v0.1. Changing this file needs a reviewer from EACH team (see contracts/README.md).
+STATUS: draft v0.1. Changing this file needs a contract-change issue (see contracts/README.md).
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-# ---------------------------------------------------------------- tracks.jsonl (Team 1)
+# ---------------------------------------------------------------- tracks.jsonl (input)
 
 
 class Track(_Strict):
@@ -72,7 +72,7 @@ class TracksFrame(_Strict):
     tracks: list[Track]
 
 
-# ---------------------------------------------------------------- ownership.jsonl (Team 2)
+# ---------------------------------------------------------------- ownership.jsonl (output)
 
 OwnershipState = Literal["carried", "attended", "unattended", "abandoned", "unknown"]
 
@@ -92,7 +92,7 @@ class OwnershipFrame(_Strict):
     objects: list[ObjectOwnership]
 
 
-# ---------------------------------------------------------------- events.jsonl (Team 2)
+# ---------------------------------------------------------------- events.jsonl (output)
 
 
 class Evidence(BaseModel):

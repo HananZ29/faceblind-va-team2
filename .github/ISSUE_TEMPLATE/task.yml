@@ -5,8 +5,8 @@ body:
   - type: dropdown
     id: team
     attributes:
-      label: Team
-      options: ["Team 1", "Team 2", "Joint"]
+      label: Role
+      options: ["P1", "P2", "P3", "Shared"]
     validations: { required: true }
   - type: textarea
     id: goal
@@ -20,7 +20,7 @@ body:
       label: Acceptance criteria
       description: Checkable bullets that define when this is done.
       placeholder: |
-        - [ ] `perception/privacy/blur.py` blurs head regions given RTMPose keypoints
+        - [ ] `behavior/events/` flags a handoff within ±2 s on the fixture
         - [ ] unit test on a synthetic frame
         - [ ] `make check` passes
     validations: { required: true }
@@ -28,7 +28,7 @@ body:
     id: scope
     attributes:
       label: Files / folders this may touch
-      placeholder: perception/privacy/, tests/test_blur.py
+      placeholder: behavior/events/, tests/test_events.py
   - type: textarea
     id: notes
     attributes:

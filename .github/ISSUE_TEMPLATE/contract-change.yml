@@ -1,6 +1,6 @@
 name: Contract change
 description: Change tracks / ownership / events schemas or configs/indicators.yaml structure
-labels: ["contract-change", "joint"]
+labels: ["contract-change"]
 body:
   - type: textarea
     id: change
@@ -17,12 +17,11 @@ body:
     id: impact
     attributes:
       label: Who breaks and how
-      description: Which producers/consumers must change (perception, behavior, serving, evaluation).
+      description: Which producers/consumers must change (behavior, evaluation, and any perception provider that writes tracks.jsonl).
     validations: { required: true }
   - type: checkboxes
     id: approvals
     attributes:
       label: Sign-off (before the PR merges)
       options:
-        - label: Approved by someone from Team 1
-        - label: Approved by someone from Team 2
+        - label: Approved by every role that reads or writes the changed file (P1, P2, P3)

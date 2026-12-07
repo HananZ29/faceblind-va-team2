@@ -1,7 +1,7 @@
 .PHONY: setup check lint format test validate-fixtures
 
 # One-time: create .venv with core + dev deps and install git hooks.
-# Add team extras with e.g. `uv sync --extra perception`.
+# Add extras with e.g. `uv sync --extra behavior --extra tracking`.
 # --inexact keeps the extras you already installed.
 setup:
 	uv sync --inexact

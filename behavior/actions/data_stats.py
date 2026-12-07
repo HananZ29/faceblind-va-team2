@@ -279,7 +279,7 @@ def window_options(
     `length_cue_val_f1`: val macro-F1 of a classifier fit on train that sees only the length
     information the scheme leaves in the input (posed count; for resample-T the tempo factor, an
     upper bound since tempo is seen only through motion speed). Chance with 8 classes is 0.125.
-    `full_share`: share of inputs with every point posed at native tempo, as continuous Team 1
+    `full_share`: share of inputs with every point posed at native tempo, as continuous provider
     tracks give at deployment. `kept_share`, `coverage` (share of the activity seen) and, for
     resample-T, `tempo_factor` (n / T) are per class over train (shares: mean, the rest: median)."""
     from behavior.actions.metrics import count_only_baseline

@@ -1,15 +1,13 @@
 # Split ID lists
 
-One text/CSV file per split, IDs only. No media.
+One text/CSV file per list, IDs only. No media.
 
 | File | What |
 |---|---|
-| `detector_train.txt`, `detector_valid.txt` | MEVA clips for training and checking the detector (324 and 149) |
-| `detector_test.txt` | 111 clips nobody trains on, only for final scores. Pick the golden test set from these |
-| `golden_detection_frames.csv` | Golden set (A): 100 detection frames (label_order, clip, site, time, frame), drawn by `perception/labeling/golden_sample.py`. Label them in `label_order` |
-| `golden_tracking_windows.csv` | Golden set (B): 6 tracking windows of 10 s at 5 fps |
-| `golden_events.csv` | Golden set (C): event clips chosen by hand, scored apart from (A) and (B) |
-| `golden_clips.txt` | Every clip in (A), (B) or (C), one ID per line. Written by the same script; labeling refuses to use them |
+| `train.csv`, `val.csv`, `test.csv` | MEVA action split v1 (P2, `data/scripts/make_split.py`): one row per activity window (`window_id, clip_id, act_id, actor_id, start_frame, end_frame, label`), 22,319 / 5,120 / 5,464 windows. Split by recording date and hour, so cameras filming the same moment stay in one split |
+| `golden_clips.txt` | Held-out MEVA clips (101), never used for training or tuning. P1.0 checks that no split overlaps them |
+| `golden_events.csv` | Two MEVA clips with hand-picked bag events (abandoned, unattended), for event scoring only |
 
-The detector lists come from Team 2's provisional split (branch `mariam/meva-split`), by date and start hour,
-so cameras filming the same moment are always in the same list.
+**Provenance.** The golden lists were drawn in the original course repository (seeded sample,
+stratified by site) as the shared held-out test set of the whole Airbus project, and are copied
+here unchanged with their commit history so our results stay comparable with it.

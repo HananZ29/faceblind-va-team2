@@ -28,12 +28,12 @@ macro-F1 (when n ≥ 20) and its class support, so a gap can be checked against 
 - **ST-GCN from scratch** (Yan et al., AAAI 2018), single "uniform" adjacency partition: small and
   quick on a T4. DeGCN (IEEE TIP 2024) is the upgrade if time allows.
 - **One window builder for training and deployment** (`windows.build_window`): 32 grid points at
-  10 fps (Team 1's `sample_fps`) from real timestamps. Dropped frames stay as gaps, so time is never
+  10 fps (`sample_fps` of `configs/input_contract.yaml`) from real timestamps. Dropped frames stay as gaps, so time is never
   squashed. Training windows sit inside the annotated activity (random in training, centred in
   evaluation); deployment scores the last 3.1 s every second. A parity test checks that both paths
   give identical tensors.
-- **Same RTMPose model as Team 1** (`configs/perception.yaml`), same COCO-17 order, same 0.3
-  keypoint threshold. Coordinates are original-video pixels, centred on the mid-hip and scaled by
+- **Same RTMPose model as the tracks we consume** (`configs/input_contract.yaml` `pose`), COCO-17
+  order, 0.3 keypoint threshold. Coordinates are original-video pixels, centred on the mid-hip and scaled by
   person height.
 - **Object selection is label-free:** the nearest candidate box within 1.5 m of the person's feet
   (`windows.select_object`), the same function in training and deployment. The manifest must list
@@ -41,8 +41,8 @@ macro-F1 (when n ≥ 20) and its class support, so a gap can be checked against 
   (`object_boxes`) is refused, because that leaks the label.
   - Caveat: MEVA annotates objects mostly when they are in an activity, so `object_source:
     gt_all_objects` is still partly label-linked. Pose + Object results with it are reported as
-    **"GT-object assisted"**. Only `object_source: detector` (Team 1's detector or tracks run on the
-    same clips) counts as a deployment result. The pose-only model is unaffected.
+    **"GT-object assisted"**. Only `object_source: detector` (a detector's or the perception
+    provider's tracks on the same clips) counts as a deployment result. The pose-only model is unaffected.
 - **Class-weighted cross-entropy** (inverse frequency from train only), and macro-F1 over the
   classes in y_true ∪ y_pred (as scikit-learn computes it).
 - **Single-label softmax.** MEVA activities can overlap, so whether to go multi-label is P2's
@@ -54,7 +54,7 @@ P2 manifest (windows.jsonl) ─► pose_extract.py ─► poses/*.npz ─► tra
                                                                                 │
 tracks.jsonl ─► predict.score_tracks ─► {person: [(t_end, probs)]} ─► event engine evidence (action:<class>)
 ```
-Colab driver: `notebooks/team2/hz-pose.ipynb`. All commands: `docs/p1/evidence-report.md` §6.
+Colab drivers: `notebooks/team2/hz-*.ipynb`. All commands: `docs/reproducibility.md`.
 
 ## Results (fill in from executed runs only; every number links to a W&B run)
 | Model | object_source | Test macro-F1 | <100 px | 100–200 px | ≥200 px | W&B run |

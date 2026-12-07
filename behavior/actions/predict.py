@@ -1,10 +1,11 @@
 """The frozen action-classifier interface: track window -> per-class probabilities.
 
-In the pipeline the keypoints come straight from tracks.jsonl (`Track.kpts`, written by Team 1 with
-the same RTMPose model we train on), so this needs no pixels. Windows are built by the same
-`windows.build_window` as in training: a fixed grid of `data.frames` points at `data.fps` from real
-timestamps (dropped frames stay as gaps), and, for the Pose + Object model, the nearest non-person
-track as the object (label-free; no object -> empty nodes).
+In the pipeline the keypoints come straight from tracks.jsonl (`Track.kpts`, written by the
+perception provider with the RTMPose model we train on: configs/input_contract.yaml), so this needs
+no pixels. Windows are built by the same `windows.build_window` as in training: a fixed grid of
+`data.frames` points at `data.fps` from real timestamps (dropped frames stay as gaps), and, for the
+Pose + Object model, the nearest non-person track as the object (label-free; no object -> empty
+nodes).
 
     model = ActionModel.load("best.pt")
     actions = score_tracks(frames, model)   # {person_id: [(t_end, {class: prob}), ...]}
