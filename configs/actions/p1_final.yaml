@@ -11,8 +11,8 @@ selected:
   runs: [W32-s0, W32-s1, W32-s2] # best.pt of each = the three reported seeds; never retrained
   selection_file: runs/study-v2/rtmpose-m-v2/thinning_study_selection.json
   val_macro_f1: {mean: 0.7235, sd: 0.0031, n_seeds: 3} # what the val re-check must reproduce
-# Test is read only after the team accepts decision 0010 (golden clips in P2's test split).
-decision: docs/decisions/0010-team2-action-test-eligibility.md
+# Test is read only after the team accepts decision 0011 here (0010 in the course repo).
+decision: docs/decisions/0011-team2-action-test-eligibility.md
 manifest: manifests/meva_windows_v2.jsonl # sha256 pinned in configs/actions/data_gate.yaml
 val_pose_dir: poses/rtmpose-m-v2
 test_pose_dir: poses/rtmpose-m-v2-test # kept apart: train/val folder and its fingerprints unchanged
