@@ -30,7 +30,9 @@ jobs:
         run: make validate-fixtures
       - name: Block media, weights and large files
         run: |
-          bad=$(git ls-files | grep -Ei '\.(mp4|avi|mov|mkv|pt|pth|ckpt|onnx|safetensors|npy|npz|h5|zip|tar|gz|jpg|jpeg|png)$' || true)
+          # Only exception (decision 0012): generated charts docs/results/figures/<name>.png, which
+          # tests/test_figures_policy.py checks (listed, <= 500 KB, matplotlib-drawn).
+          bad=$(git ls-files | grep -Ei '\.(mp4|avi|mov|mkv|pt|pth|ckpt|onnx|safetensors|npy|npz|h5|zip|tar|gz|jpg|jpeg|png)$' | grep -Ev '^docs/results/figures/[a-z0-9_]+\.png$' || true)
           if [ -n "$bad" ]; then echo "Media/weights must not be committed:"; echo "$bad"; exit 1; fi
           big=$(git ls-files -z | xargs -0 du -k 2>/dev/null | awk '$1 > 2000 {print $2}')
           if [ -n "$big" ]; then echo "Files over 2 MB:"; echo "$big"; exit 1; fi

@@ -20,3 +20,4 @@ numbering gaps are those records).
 | [0009](0009-split-id-lists-size-limit.md) | One 2 MB file limit (pre-commit and CI) so split ID lists fit; amends 0003's 1 MB | Proposed |
 | [0010](0010-standalone-behavioral-framework.md) | Standalone behavioral analytics repository; perception is an external input provider | Proposed |
 | [0011](0011-team2-action-test-eligibility.md) | Team 2 action models scored once on the full test split (golden clips included) after freezing on val; reported with and without the hand-picked clips | Proposed — approved by @HananZ29; pending @mms161, @Tia-Charaf, @nour-sakr, Team 1 |
+| [0012](0012-generated-research-figures.md) | Generated research charts allowed in git under `docs/results/figures/` only (listed, ≤ 500 KB, matplotlib-drawn); all other media still blocked | Proposed — needs @mms161, @Tia-Charaf |
