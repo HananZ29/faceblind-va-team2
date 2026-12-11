@@ -24,6 +24,7 @@ behavior = [
     "accelerate>=0.26",             # device_map and 4-bit quant support
     "Pillow>=10.0",                 # PIL images for VLM input
     "rtmlib>=0.0.13",               # P1 pose extraction (configs/input_contract.yaml)
+    "matplotlib>=3.8",              # P1 report figures (behavior/actions/study_report.py)
 ]
 tracking = [
     "wandb>=0.18",

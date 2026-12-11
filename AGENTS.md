@@ -50,6 +50,7 @@ evaluation/team2/: event P/R/F1 (±2 s), owner and state accuracy, time to corre
    appearance-based indicators. Track IDs are scoped to one video and never linked across videos.
    Images of people are head-blurred before display and never committed or logged.
 2. **No data in git.** No videos, frames, crops, datasets, model weights, or pipeline outputs.
+   Only exception: generated charts in `docs/results/figures/` ([decision 0012](docs/decisions/0012-generated-research-figures.md)).
 3. **Licenses.** Do not use or `pip install` **Ultralytics YOLO** (AGPL) or **VideoMAE weights**
    (CC BY-NC). Allowed: rtmlib/RTMPose, MViTv2-S (torchvision), Qwen3-VL, MEVA (CC BY 4.0).
    Anything new: check the license and note it in the PR ([decision 0004](docs/decisions/0004-model-and-dataset-licenses.md)).

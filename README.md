@@ -40,6 +40,7 @@ extracted by our own pose pipeline.
 | Pose extraction, RTMPose-m (P1) | `behavior/actions/pose_extract.py` | `configs/actions/pose_extraction.yaml`, `configs/input_contract.yaml` |
 | ST-GCN training and val selection (P1) | `behavior/actions/{dataset,windows,stgcn,train,metrics}.py` | `configs/actions/stgcn_pose.yaml` |
 | Window-length study, shortcut probe (P1) | `behavior/actions/window_study.py` | `configs/actions/window_study.yaml` |
+| Temporal thinning against the fill-pattern shortcut (P1) | `behavior/actions/thinning.py` | `configs/actions/thinning_study.yaml` |
 | Actions on tracks, late fusion (P1) | `behavior/actions/{predict,fusion}.py` | |
 | RGB clip loading (P2) | `behavior/actions/clip_loader.py` | |
 | Ownership (P3) | `behavior/ownership/{features,rules,synthetic}.py` | `configs/ownership/` |

@@ -56,6 +56,14 @@ def git_state() -> dict:
     }
 
 
+def write_atomic(path: Path, text: str) -> None:
+    """Write via a temporary file, so an interruption never leaves a partial file that looks
+    finished (metrics.json and study files mark a run as done)."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text)
+    tmp.replace(path)
+
+
 def set_seed(seed: int) -> None:
     random.seed(seed)
     np.random.seed(seed)
@@ -146,12 +154,14 @@ def rng_state(gen: torch.Generator) -> dict:
 
 
 def restore_rng(s: dict, gen: torch.Generator) -> None:
+    """Generator states must be CPU ByteTensors, whatever device the checkpoint was loaded to.
+    CUDA states are restored for the GPUs present (a run saved on 2 GPUs can resume on 1)."""
     random.setstate(s["python"])
     np.random.set_state(s["numpy"])
-    torch.set_rng_state(s["torch"])
+    torch.set_rng_state(s["torch"].cpu())
     if s["cuda"] and torch.cuda.is_available():
-        torch.cuda.set_rng_state_all(s["cuda"])
-    gen.set_state(s["loader"])
+        torch.cuda.set_rng_state_all([t.cpu() for t in s["cuda"][: torch.cuda.device_count()]])
+    gen.set_state(s["loader"].cpu())
 
 
 def save_last(
@@ -185,7 +195,9 @@ def resume_state(out_dir: Path, cfg: dict, seed: int, data_fp: str, device: str)
     p = Path(out_dir) / "last.pt"
     if not p.exists():
         return None
-    s = torch.load(p, map_location=device, weights_only=False)
+    # loaded to CPU: RNG states must stay there; model and optimizer copy their tensors to the
+    # parameters' device on load_state_dict (map_location="cuda" broke every GPU resume)
+    s = torch.load(p, map_location="cpu", weights_only=False)
     for name, saved, now in (
         ("config", s["config"], cfg),
         ("seed", s["seed"], seed),
@@ -310,8 +322,9 @@ def _train(config, pose_dir, out_dir, seed, use_wandb, device, eval_test) -> dic
                     "seed": seed,
                     "epoch": epoch,
                 },
-                out_dir / "best.pt",
+                out_dir / "best.pt.tmp",
             )
+            (out_dir / "best.pt.tmp").replace(out_dir / "best.pt")  # never a half-written best.pt
         save_last(
             out_dir,
             model,
@@ -333,7 +346,7 @@ def _train(config, pose_dir, out_dir, seed, use_wandb, device, eval_test) -> dic
         probs = predict_probs(model, ds[split], device, tc["batch_size"])
         save_probs(out_dir / f"{split}_probs.npz", ds[split], probs, classes)
         results[split] = evaluate(probs, ds[split], classes) if len(ds[split]) else None
-    (out_dir / "metrics.json").write_text(json.dumps(results, indent=2, default=str))
+    write_atomic(out_dir / "metrics.json", json.dumps(results, indent=2, default=str))
     if run:
         run.summary.update(
             {

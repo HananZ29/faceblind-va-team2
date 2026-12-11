@@ -34,6 +34,16 @@ def _redacted(nb, tags: set[str]):
     return nb
 
 
+def _version(v: str) -> tuple[int, ...]:
+    out = []
+    for part in v.split(".")[:3]:
+        digits = "".join(ch for ch in part if ch.isdigit())
+        if not digits:
+            break
+        out.append(int(digits))
+    return tuple(out)
+
+
 def _shutdown_kernel(client) -> None:
     """Stop the notebook's kernel and its process tree if still alive (idempotent, never raises).
 
@@ -82,8 +92,16 @@ def run_sequence(
 ) -> dict:
     """Execute `notebooks` in order. Returns (and writes to out_dir/status.json) one entry per
     notebook: ok / failed / not_run, duration, cells run, and the failing cell and error."""
+    import nbclient
     import nbformat
     from nbclient import NotebookClient
+
+    if _version(nbclient.__version__) < (0, 6):  # on_cell_executed is 0.6+
+        raise RuntimeError(
+            f"nbclient {nbclient.__version__} is too old: it ignores the cell hook, so the failing "
+            "cell and progress would not be recorded. pip install -U 'nbclient>=0.10' and restart "
+            "the kernel"
+        )
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -152,3 +170,25 @@ def run_sequence(
     status["ok"] = all(s["state"] == "ok" for s in steps)
     write()
     return status
+
+
+def preflight(work_dir: str | Path, kernel_name: str = "python3") -> dict:
+    """Seconds, before any long download: run a two-cell notebook through `run_sequence` itself
+    (nbclient version, kernel start, the cell hook, status.json, the executed copy) and check the
+    hook saw both cells and the second cell's output arrived. Raises if anything is off."""
+    import nbclient
+    import nbformat
+
+    work = Path(work_dir)
+    work.mkdir(parents=True, exist_ok=True)
+    nb = nbformat.v4.new_notebook()
+    nb.cells = [nbformat.v4.new_code_cell("x = 20"), nbformat.v4.new_code_cell("print(x + 22)")]
+    nbformat.write(nb, str(work / "preflight.ipynb"))
+    status = run_sequence(["preflight.ipynb"], work, work / "out", kernel_name=kernel_name,
+                          save_every_s=60)  # fmt: skip
+    step = status["steps"][0]
+    done = nbformat.read(str(work / "out/01-preflight.ipynb"), as_version=4)
+    printed = "".join(o.get("text", "") for o in done.cells[1].get("outputs", []))
+    if not (status["ok"] and step.get("cells_run") == 2 and printed.strip() == "42"):
+        raise RuntimeError(f"nbclient {nbclient.__version__} preflight failed: {step}, {printed!r}")
+    return {"nbclient": nbclient.__version__, "cells_run": 2, "seconds": step["duration_s"]}
