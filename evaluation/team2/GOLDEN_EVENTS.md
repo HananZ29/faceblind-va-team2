@@ -40,4 +40,4 @@ Notes:
   reports both).
 - Label from the definitions in `configs/indicators.yaml`, not from the pipeline's output, so
   the labels do not depend on the rules being evaluated.
-- Golden is for final scoring only: no threshold or model is chosen on it (decision 0010).
+- Golden is for final scoring only: no threshold or model is chosen on it (decision 0011).
