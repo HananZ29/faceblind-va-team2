@@ -21,3 +21,4 @@ numbering gaps are those records).
 | [0010](0010-standalone-behavioral-framework.md) | Standalone behavioral analytics repository; perception is an external input provider | Proposed |
 | [0011](0011-team2-action-test-eligibility.md) | Team 2 action models scored once on the full test split (golden clips included) after freezing on val; reported with and without the hand-picked clips | Proposed — approved by @HananZ29; pending @mms161, @Tia-Charaf, @nour-sakr, Team 1 |
 | [0012](0012-generated-research-figures.md) | Generated research charts allowed in git under `docs/results/figures/` only (listed, ≤ 500 KB, matplotlib-drawn); all other media still blocked | Proposed — needs @mms161, @Tia-Charaf |
+| [0013](0013-expedited-acceptance-of-0011.md) | 0011 Accepted with one approval per team (@HananZ29, @mms161, @nour-sakr); others informed and may object; test gate unchanged | Proposed — approved by @HananZ29 |
