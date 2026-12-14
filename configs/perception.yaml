@@ -1,0 +1,132 @@
+# Team 1 perception pipeline: video -> tracks.jsonl (python -m perception.run).
+# Baseline ("walking skeleton"): off-the-shelf models, no training.
+
+sample_fps: 10 # process this many frames per second of video
+
+detector:
+  model: medium # RF-DETR size: nano | small | medium | base | large (never XL/2XL: license)
+  weights: null # fine-tuned .pth, or env FACEBLIND_DETECTOR_WEIGHTS; null and no env: COCO. AWS: models/detector.pth in S3
+  threshold: 0.2 # keep weak boxes: ByteTrack uses them to continue tracks, head blur uses them too
+  classes: [person, backpack, handbag, suitcase] # COCO names kept in tracks.jsonl
+
+tracking:
+  # One ByteTrack per group, so a person box can never take over a bag's track (and vice versa).
+  groups:
+    person: [person]
+    bag: [backpack, handbag, suitcase]
+  lost_track_seconds: 3.0 # how long a track with no matching box is remembered
+  track_activation_threshold: 0.5 # min confidence to START a track (default 0.7 missed bags)
+  high_conf_det_threshold: 0.5 # boxes above this are matched first; weaker ones only extend tracks
+  minimum_consecutive_frames: 2 # frames a new track must be seen before it gets an ID
+  # Per-group values that replace the ones above (and `duplicate_iou` below). Bags: the COCO detector
+  # finds MEVA's small bags (10-30 px) at confidence ~0.1-0.3, so a 0.5 bar started almost no bag
+  # track (golden B, Dec 7: bag IDF1 4.0, recall 2%). At 0.2 (= detector.threshold, no extra bar) bags
+  # are found (IDF1 ~37), but one bag is often boxed twice as two kinds (handbag + suitcase, IoU
+  # 0.5-0.9) and flickers: on MEVA G331 the abandoned bag broke into 7 IDs and its alert was lost.
+  # Bags never sit inside each other, so overlap >= 0.5 is one bag; and a bag must be seen 5 sampled
+  # frames (0.5 s) before it gets an ID. Golden B: IDF1 37.5, precision 90%, 1 ID switch; G331: the
+  # bag keeps one ID. People keep 0.5 / 0.9 / 2 (IDF1 86.5).
+  group_overrides:
+    bag:
+      # Preserve the previous effective 1 s at 10 fps. Weak bag boxes can revive stale IDs.
+      lost_track_seconds: 1.0
+      track_activation_threshold: 0.2
+      high_conf_det_threshold: 0.2
+      minimum_consecutive_frames: 5
+      duplicate_iou: 0.5
+  # Offline bag recovery. Null restores the original behavior. Reuse measured boxes only.
+  bag_continuity:
+    recover_start: true # recover the confirmation wait only for an unambiguous detection chain
+    start_iou: 0.5
+    min_peak_score: 0.5 # a strong sighting in the confirmation window and on each side of a join
+    join_stationary: true # same class and stable position on both sides of a gap
+    max_gap_seconds: 15
+    window: 5 # measured sightings at each end
+    min_iou: 0.65
+    conflict_iou: 0.3 # reject if a third bag occupied the same spot during the gap
+  # Two boxes of one group overlapping at least this much are one object drawn twice (G331: one bag got
+  # two IDs, IoU 0.98, for 14 s); the less confident one is dropped. Real people in a crowd overlap up
+  # to ~0.8 (MEVA G423), so stay well above that. null: keep every box.
+  duplicate_iou: 0.9
+  # After stitching, an id seen for less than this in the whole clip is dropped from tracks.jsonl
+  # (perception/tracking/short_tracks.py). MEVA G331, Dec 12: a 0.2 s second box on a woman bending
+  # to put her bag down became person 28, and the ownership model made that ghost the bag's owner.
+  # Shortest event timer is 10 s, so a person seen < 0.5 s can't matter to an event. Bags already
+  # wait 0.5 s for an id (minimum_consecutive_frames above).
+  min_track_seconds:
+    person: 0.5
+  # A second partial box can outlive the ghost filter. Drop it only if the same higher-score
+  # person explains its body pose in every frame. Require at least half of the 12 non-head joints
+  # and a median offset within 5% of the shorter box height. Set null to disable.
+  duplicate_pose: { min_score: 0.3, min_joints: 6, max_distance: 0.05 }
+  # Two person ids on ONE body that hand over (perception/tracking/short_tracks.py::same_body_merges).
+  # MEVA G331, Dec 14: a seated man had a full box (3) and a partial box (29) for 17 s, then 3 ended;
+  # his bag's owner had "left", so the bag showed abandoned beside him. Merge the newer id into the
+  # older one when, over >= 2 s of shared frames, the smaller box sits inside the other (>= 90% of
+  # its area) in >= 90% of them, the non-head joints agree as in duplicate_pose, the older id ends
+  # first, and neither id pairs with anyone else (crowds). Set null to disable.
+  same_body:
+    { min_shared_seconds: 2.0, min_contained: 0.9, min_share: 0.9,
+      min_score: 0.3, min_joints: 6, max_distance: 0.05 }
+  # Appearance re-linking (perception/tracking/reid_relink.py): when ByteTrack starts a new person id,
+  # compare its head-blurred crop with people lost recently and give back the old id if it matches.
+  reid:
+    enabled: false # online re-linking (first crop only); off: replaced by `stitch` below
+    model: dinov2_vits14 # DINOv2 ViT-S/14 (torch.hub, Apache 2.0)
+    # model.pth from a MEVID fine-tuning run (train_dinov2.py, heads blurred); null: Meta's frozen weights.
+    # Fine-tuned run: shared Drive runs/dinov2-vits14-mevid-blur-s0/model.pth (never in git).
+    weights: null # or env FACEBLIND_REID_WEIGHTS (the server sets it). null and no env: frozen weights
+    image_size: [252, 126] # height, width (multiples of 14)
+    classes: [person]
+    # Cosine similarity needed to re-link. Measured on MEVA G331 (Dec 4, 17 people): same person median
+    # 0.73, different people median 0.38; at 0.80 only 0.5% of different-people pairs pass. Strict on
+    # purpose: a wrong merge (bag given to the wrong owner) is worse than a missed re-link.
+    similarity_threshold: 0.80
+    max_lost_seconds: 30.0 # only people lost this recently can be re-linked
+    update_every_frames: 5 # refresh every person's appearance this often (sampled frames)
+    momentum: 0.9 # appearance = 0.9 x old + 0.1 x new crop
+    min_box_height_px: 40 # smaller crops are too blurry to compare
+  # Offline tracklet stitching (perception/tracking/stitch.py): after the whole clip, join the track
+  # pieces ("tracklets") of one person, using the re-ID model, classes and min_box_height_px above.
+  # Needs the whole clip (fine for uploaded recordings; a live camera would use `reid` instead).
+  stitch:
+    enabled: true
+    # Join earlier piece A to later piece B only if they are never on screen together, and
+    # similarity(A, B) >= min_similarity, and similarity(A, B) - (how alike A or B looks to anyone on
+    # screen at the same time as it, i.e. a sure stranger in this video) >= min_margin.
+    # Set on MEVA G331 (one woman, 3 pieces: 0.86-0.95, strangers <= 0.58) and G423 (crowd: blurred
+    # strangers up to 0.90, so nothing joins). Check on unseen clips before trusting them.
+    min_similarity: 0.75
+    min_margin: 0.20
+    max_gap_seconds: 60.0 # B must start at most this long after A ends
+    sample_every_frames: 3 # embed every 3rd sighting of a piece (sampled frames)
+    edge_margin_px: 4 # a crop this close to the picture's edge is cut off: not used if enough others
+    min_good_crops: 2 # fewer uncut crops than this: average all crops instead
+    # Short overlaps with intersecting boxes can be hand-overs. ByteTrack can briefly show a
+    # person's old and new id at once (MEVA G506, Dec 13: it blocked every join of a man in red).
+    max_overlap_seconds: 0.5
+    # Join by place: B starts <= max_gap_seconds after A ends, feet <= max_distance box heights from
+    # A's last feet, and looks at least this alike. For people the tracker lost without them leaving
+    # (sat down, cut by a pillar). Chosen by reasoning, not tuned: 3 s = lost_track_seconds; half a
+    # body height; 0.5 = between same-person (median 0.73) and stranger (0.38) crops on G331.
+    # For longer gaps at the same spot, require both halves of each piece to independently
+    # prefer both halves of the other to every competing ID. Needs split samples and uncut views.
+    near: { enabled: true, max_gap_seconds: 3.0, max_distance: 0.5, min_similarity: 0.5 }
+    # Cut a piece where its look changes (an id that jumped to another person): mean of `window`
+    # sampled crops before vs after below min_similarity. Same reasoning as above for 0.3.
+    split: { enabled: true, window: 6, min_similarity: 0.3 }
+
+privacy:
+  pose_model: https://download.openmmlab.com/mmpose/v1/projects/rtmposev1/onnx_sdk/rtmpose-m_simcc-body7_pt-body7_420e-256x192-e48f03d0_20230504.zip
+  pose_input_size: [192, 256]
+  pose_device: auto # cuda when onnxruntime-gpu sees a GPU (the AWS server), else cpu
+  keypoint_threshold: 0.3 # head/shoulder joints below this are ignored
+  head_box:
+    size_vs_shoulders: 1.3 # head box side >= this x shoulder width
+    size_vs_joint_span: 2.5 # ... and >= this x spread of the head joints
+    size_vs_person_height: 0.15 # ... and >= this x person box height
+    fallback_top_fraction: 0.3 # no head joint found: blur this top fraction of the person box
+    small_person_height_px: 100 # person box shorter than this (head < ~15 px): blur that top part too, pose or not
+  blur:
+    pixelate_blocks: 4 # shrink the head to N x N pixels first (destroys detail)
+    gaussian_sigma: 6
